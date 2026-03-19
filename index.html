@@ -5,76 +5,226 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>개인 도장 제작기</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Noto Sans KR', sans-serif; }
-        .serif { font-family: 'Noto Serif KR', serif; }
-        .sans { font-family: 'Noto Sans KR', sans-serif; }
-        .batang { font-family: 'Batang', 'Gungsuh', serif; }
+        :root { --stamp-primary: #cf2e2e; }
+        body { font-family: 'Nanum Gothic', sans-serif; transition: background-color 0.3s ease; }
         canvas { max-width: 100%; height: auto; }
+        .dynamic-bg { background-color: var(--stamp-primary); }
+        .dynamic-text { color: var(--stamp-primary); }
+        .dynamic-border { border-color: var(--stamp-primary); }
+        .dynamic-ring:focus { --tw-ring-color: var(--stamp-primary); }
+        
+        .stamp-icon-container {
+            width: 60px; height: 60px; border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .mini-stamp-fig {
+            width: 24px; height: 24px; display: flex; align-items: center;
+            justify-content: center; transition: all 0.2s ease;
+        }
+
+        .style-card {
+            cursor: pointer; transition: all 0.2s ease;
+            border: 2px solid #f1f5f9; position: relative;
+            min-height: 64px;
+        }
+        .style-card.active {
+            border-color: var(--stamp-primary); background-color: #fff;
+            transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        #styleGridContainer {
+            max-height: 800px; overflow: hidden; opacity: 1;
+            transition: max-height 0.3s ease-out, opacity 0.2s ease;
+        }
+        #styleGridContainer.closed { max-height: 0; opacity: 0; margin-top: 0; }
+        
+        .stamp-toggle-icon { transition: transform 0.3s ease; }
+        
+        #directionSection {
+            transition: all 0.3s ease-in-out; max-height: 0; opacity: 0; overflow: hidden;
+        }
+        #directionSection.show { max-height: 200px; opacity: 1; margin-top: 1.5rem; }
+        
+        #customColorInput {
+            position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; z-index: 10;
+        }
+
+        @media (min-width: 1024px) {
+            .app-container {
+                max-width: 1150px; display: grid;
+                grid-template-columns: 450px 1fr; gap: 2.5rem; align-items: start;
+            }
+            .preview-section {
+                position: sticky; top: 2rem; height: calc(100vh - 8rem);
+                display: flex; flex-direction: column; justify-content: center; align-items: center;
+            }
+        }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4 md:p-8">
 
-    <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-2xl w-full max-w-md border border-slate-200">
-        <!-- Header -->
-        <div class="flex items-center gap-3 mb-6">
-            <div class="p-2 bg-red-100 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-600"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11a2.5 2.5 0 0 0-1.77.73L2 17h20l-2.73-3.27z"/><path d="M12 13V2"/><path d="M8 6h8"/></svg>
+    <div class="app-container w-full">
+        <!-- Sidebar -->
+        <div class="bg-white p-6 md:p-8 rounded-[2.5rem] shadow-2xl shadow-slate-200/50 border border-slate-100 mb-6 lg:mb-0">
+            <!-- Header -->
+            <div class="flex items-center gap-4 mb-8 border-b border-slate-100 pb-6">
+                <div id="mainIconDisplay" class="stamp-icon-container dynamic-bg text-white">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" />
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h1 class="text-xl font-bold tracking-tight text-slate-900 leading-tight">개인 도장 제작기</h1>
+                    <p id="currentStyleName" class="text-xs font-bold dynamic-text mt-1">인감 레드 테마</p>
+                </div>
             </div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">개인 도장 제작기</h1>
+
+            <div class="space-y-6">
+                <!-- Theme Color Selection (아코디언 버튼은 화살표 유지, 선택창 내부 아이콘만 변경) -->
+                <div class="border border-slate-100 rounded-2xl p-1">
+                    <button onclick="toggleThemeGrid()" class="w-full flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors">
+                        <label id="themeLabel" class="text-[11px] font-bold dynamic-text uppercase tracking-wider cursor-pointer">컬러 테마 (4x2)</label>
+                        <svg id="accordionArrow" class="w-4 h-4 text-slate-400 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    
+                    <div id="styleGridContainer">
+                        <div class="grid grid-cols-4 gap-2 p-2" id="styleGrid">
+                            <!-- 선택창 내부 네비 모양을 도장 아이콘으로 교체 -->
+                            <div onclick="selectStyle(0, '#cf2e2e', '인감 레드 테마')" class="style-card active p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #cf2e2e">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">인감 레드</span>
+                            </div>
+                            <div onclick="selectStyle(1, '#1e293b', '미드나잇 블랙 테마')" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #1e293b">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">미드나잇</span>
+                            </div>
+                            <div onclick="selectStyle(2, '#0369a1', '오션 블루 테마')" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #0369a1">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">오션 블루</span>
+                            </div>
+                            <div onclick="selectStyle(3, '#15803d', '포레스트 그린 테마')" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #15803d">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">포레스트</span>
+                            </div>
+                            <div onclick="selectStyle(4, '#db2777', '체리블라썸 핑크 테마')" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #db2777">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">체리블라썸</span>
+                            </div>
+                            <div onclick="selectStyle(5, '#92400e', '브릭 브라운 테마')" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #92400e">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">브릭 브라운</span>
+                            </div>
+                            <div onclick="selectStyle(6, '#7e22ce', '로얄 퍼플 테마')" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                                <div class="mini-stamp-fig mb-1" style="color: #7e22ce">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5,15.5 C18.5,15.5 18.5,14.5 17.5,14.5 L15.5,14.5 C15.5,14.5 14,13 13.5,11 C13,9 14,5 14,4 C14,2.5 13,1.5 12,1.5 C11,1.5 10,2.5 10,4 C10,5 11,9 10.5,11 C10,13 8.5,14.5 8.5,14.5 L6.5,14.5 C5.5,14.5 5.5,15.5 5.5,15.5 L5.5,18.5 C5.5,18.5 5.5,19.5 6.5,19.5 L17.5,19.5 C18.5,19.5 18.5,18.5 18.5,18.5 L18.5,15.5 Z M6.5,21 C6,21 6,21.5 6,21.5 L6,22 C6,22.5 6.5,23 7,23 L17,23 C17.5,23 18,22.5 18,22 L18,21.5 C18,21.5 18,21 17.5,21 L6.5,21 Z" /></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">로얄 퍼플</span>
+                            </div>
+                            <div id="customColorCard" class="style-card p-2 rounded-xl bg-slate-50 flex flex-col items-center justify-center overflow-hidden">
+                                <input type="color" id="customColorInput" oninput="handleCustomColor(this.value)">
+                                <div id="customMiniStampFig" class="mini-stamp-fig mb-1 text-slate-300">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                                </div>
+                                <span class="text-[8px] font-bold text-slate-500">커스텀</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Name -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">이름 입력</label>
+                    <input type="text" id="nameInput" value="홍길동" maxlength="3"
+                        class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-2 dynamic-ring outline-none transition-all text-xl font-bold text-slate-900 dynamic-border">
+                </div>
+
+                <!-- Font Select -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">글씨체 선택</label>
+                    <div class="grid grid-cols-3 gap-2" id="fontGrid">
+                        <div onclick="selectFont('batang')" id="font-batang" class="style-card p-2.5 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                            <span class="text-xl" style="font-family: 'Batang', serif">가</span>
+                            <span class="text-[9px] font-bold text-slate-500 mt-1">바탕체</span>
+                        </div>
+                        <div onclick="selectFont('gungsuh')" id="font-gungsuh" class="style-card p-2.5 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                            <span class="text-xl" style="font-family: 'Gungsuh', serif">가</span>
+                            <span class="text-[9px] font-bold text-slate-500 mt-1">궁서체</span>
+                        </div>
+                        <div onclick="selectFont('myeongjo')" id="font-myeongjo" class="style-card active p-2.5 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                            <span class="text-xl" style="font-family: 'Nanum Myeongjo'">가</span>
+                            <span class="text-[9px] font-bold text-slate-500 mt-1">나눔명조</span>
+                        </div>
+                        <div onclick="selectFont('gothic')" id="font-gothic" class="style-card p-2.5 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                            <span class="text-xl" style="font-family: 'Nanum Gothic'">가</span>
+                            <span class="text-[9px] font-bold text-slate-500 mt-1">나눔고딕</span>
+                        </div>
+                        <div onclick="selectFont('dohyeon')" id="font-dohyeon" class="style-card p-2.5 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                            <span class="text-xl" style="font-family: 'Black Han Sans'">가</span>
+                            <span class="text-[9px] font-bold text-slate-500 mt-1">배민 도현</span>
+                        </div>
+                        <div onclick="selectFont('jua')" id="font-jua" class="style-card p-2.5 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                            <span class="text-xl" style="font-family: 'Jua'">가</span>
+                            <span class="text-[9px] font-bold text-slate-500 mt-1">배민 주아</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode Toggle -->
+                <button id="inToggle" class="w-full flex items-center justify-between p-5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition-all">
+                    <div class="text-left">
+                        <div class="font-bold text-slate-800 tracking-tight">'인(印)' 추가 모드</div>
+                        <div class="text-[11px] font-medium text-slate-400">정방형 레이아웃</div>
+                    </div>
+                    <div id="toggleBg" class="w-12 h-6 rounded-full relative transition-colors bg-slate-200">
+                        <div id="toggleCircle" class="absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-200"></div>
+                    </div>
+                </button>
+
+                <!-- Direction Select -->
+                <div id="directionSection">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">작성 방향</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div onclick="selectOrder('traditional')" id="order-traditional" class="style-card active p-3 rounded-xl bg-slate-50 flex items-center justify-center gap-2">
+                            <span class="text-[10px] font-bold text-slate-600">우측 우선 (전통)</span>
+                        </div>
+                        <div onclick="selectOrder('modern')" id="order-modern" class="style-card p-3 rounded-xl bg-slate-50 flex items-center justify-center gap-2">
+                            <span class="text-[10px] font-bold text-slate-600">좌측 우선 (현대)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div class="space-y-5">
-            <!-- Name Input -->
-            <div>
-                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 ml-1">이름 입력</label>
-                <div class="relative">
-                    <input type="text" id="nameInput" value="홍길동" maxlength="3"
-                        class="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-red-500 focus:ring-0 outline-none transition-all text-xl font-medium text-slate-900">
-                    <button id="clearBtn" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                    </button>
+        <!-- Preview Area -->
+        <div class="preview-section bg-white lg:bg-transparent p-6 lg:p-0">
+            <div class="flex flex-col items-center">
+                <div class="mb-6 hidden lg:block text-center">
+                    <h2 class="text-2xl font-black text-slate-900">실시간 미리보기</h2>
                 </div>
-            </div>
-
-            <!-- Font Selection -->
-            <div>
-                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 ml-1">글씨체 선택</label>
-                <div class="flex gap-2 p-1 bg-slate-100 rounded-xl" id="fontOptions">
-                    <button data-font="serif" class="font-btn flex-1 py-2 rounded-lg text-sm font-bold transition-all bg-white shadow-sm text-red-600">명조</button>
-                    <button data-font="sans" class="font-btn flex-1 py-2 rounded-lg text-sm font-bold transition-all text-slate-500">고딕</button>
-                    <button data-font="batang" class="font-btn flex-1 py-2 rounded-lg text-sm font-bold transition-all text-slate-500">바탕</button>
+                <div class="bg-slate-100/50 p-12 lg:p-20 rounded-[3rem] border-4 border-dashed border-slate-200/50">
+                    <canvas id="stampCanvas" width="400" height="400" class="drop-shadow-2xl"></canvas>
                 </div>
+                <button onclick="downloadImg()" class="hidden lg:flex mt-12 items-center justify-center gap-4 px-12 py-6 dynamic-bg text-white text-xl font-bold rounded-[2rem] transition-all shadow-2xl hover:scale-105 active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>이미지 다운로드</span>
+                </button>
             </div>
-
-            <!-- Mode Toggle -->
-            <button id="inToggle" class="w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all border-slate-100 bg-slate-50">
-                <div class="text-left">
-                    <div id="toggleLabel" class="font-bold text-slate-700">'인(印)' 추가 모드</div>
-                    <div class="text-xs text-slate-500 mt-1">2x2 배치 (원형 테두리)</div>
-                </div>
-                <div id="toggleBg" class="w-10 h-5 rounded-full relative transition-colors bg-slate-300">
-                    <div id="toggleCircle" class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform"></div>
-                </div>
-            </button>
-
-            <!-- Layout Order (Hidden by default) -->
-            <div id="layoutSection" class="hidden flex gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
-                <button id="orderTraditional" class="order-btn flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all bg-white shadow-sm text-red-600">전통 (우→좌)</button>
-                <button id="orderModern" class="order-btn flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all text-slate-500">현대 (좌→우)</button>
-            </div>
-
-            <!-- Preview Canvas -->
-            <div class="flex justify-center py-8 bg-white border-2 border-slate-100 rounded-3xl overflow-hidden relative shadow-inner">
-                <canvas id="stampCanvas" width="300" height="300" class="drop-shadow-lg scale-90 sm:scale-100"></canvas>
-            </div>
-
-            <!-- Action Button -->
-            <button id="downloadBtn" class="group flex items-center justify-center gap-3 w-full py-5 bg-slate-900 hover:bg-black text-white font-bold rounded-2xl transition-all shadow-lg active:scale-95">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                도장 이미지 저장 (PNG)
-            </button>
         </div>
     </div>
 
@@ -82,183 +232,161 @@
         const canvas = document.getElementById('stampCanvas');
         const ctx = canvas.getContext('2d');
         const nameInput = document.getElementById('nameInput');
-        const clearBtn = document.getElementById('clearBtn');
         const inToggle = document.getElementById('inToggle');
-        const layoutSection = document.getElementById('layoutSection');
-        const downloadBtn = document.getElementById('downloadBtn');
+        const directionSection = document.getElementById('directionSection');
+        const currentStyleName = document.getElementById('currentStyleName');
+        const styleGridContainer = document.getElementById('styleGridContainer');
+        const accordionArrow = document.getElementById('accordionArrow');
+        const mainIconDisplay = document.getElementById('mainIconDisplay');
+        const themeLabel = document.getElementById('themeLabel');
         
-        // State
         let includeIn = false;
-        let fontStyle = 'serif';
-        let layoutOrder = 'traditional';
-        const STAMP_COLOR = '#cf2e2e';
+        let currentThemeColor = '#cf2e2e';
+        let currentFont = 'myeongjo';
+        let currentOrder = 'traditional';
 
         const fontMap = {
-            serif: '"Noto Serif KR", serif',
-            sans: '"Noto Sans KR", sans-serif',
-            batang: '"Batang", "Gungsuh", serif'
+            myeongjo: '"Nanum Myeongjo", serif',
+            gothic: '"Nanum Gothic", sans-serif',
+            dohyeon: '"Black Han Sans", sans-serif',
+            jua: '"Jua", sans-serif',
+            batang: '"Batang", "AppleMyungjo", serif',
+            gungsuh: '"Gungsuh", "PCMyungjo", serif'
         };
+
+        function toggleThemeGrid() {
+            const isClosed = styleGridContainer.classList.toggle('closed');
+            accordionArrow.style.transform = isClosed ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        function updateGlobalColor(color) {
+            currentThemeColor = color;
+            document.documentElement.style.setProperty('--stamp-primary', color);
+            mainIconDisplay.style.backgroundColor = color;
+            themeLabel.style.color = color;
+            
+            if (includeIn) document.getElementById('toggleBg').style.backgroundColor = color;
+        }
+
+        function selectStyle(index, color, themeName) {
+            updateGlobalColor(color);
+            currentStyleName.innerText = themeName;
+            document.querySelectorAll('#styleGrid .style-card').forEach((card, i) => {
+                if(card.id !== 'customColorCard') card.classList.toggle('active', i === index);
+            });
+            document.getElementById('customColorCard').classList.remove('active');
+            drawStamp();
+        }
+
+        function handleCustomColor(color) {
+            updateGlobalColor(color);
+            currentStyleName.innerText = "사용자 커스텀 테마";
+            document.querySelectorAll('#styleGrid .style-card').forEach(card => card.classList.remove('active'));
+            document.getElementById('customColorCard').classList.add('active');
+            const mini = document.getElementById('customMiniStampFig');
+            mini.style.color = color;
+            drawStamp();
+        }
+
+        function selectFont(font) {
+            currentFont = font;
+            document.querySelectorAll('#fontGrid .style-card').forEach(card => card.classList.toggle('active', card.id === `font-${font}`));
+            drawStamp();
+        }
+
+        function selectOrder(order) {
+            currentOrder = order;
+            ['traditional', 'modern'].forEach(o => document.getElementById(`order-${o}`).classList.toggle('active', o === order));
+            drawStamp();
+        }
 
         function drawStamp() {
             const name = nameInput.value || ' ';
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
             
-            ctx.strokeStyle = STAMP_COLOR;
-            ctx.fillStyle = STAMP_COLOR;
-            ctx.lineWidth = 8;
+            ctx.strokeStyle = currentThemeColor;
+            ctx.fillStyle = currentThemeColor;
+            ctx.lineWidth = 14; 
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
 
-            const selectedFont = fontMap[fontStyle];
+            const selectedFont = fontMap[currentFont];
 
             if (includeIn) {
-                // Circular Layout
-                const radius = 95;
+                const radius = 140;
                 ctx.beginPath();
                 ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
                 ctx.stroke();
 
                 const displayName = name.length === 3 ? name + '인' : (name + '    ').slice(0, 4);
                 const chars = displayName.split('');
-                
-                const fontSize = 58; 
-                ctx.font = `bold ${fontSize}px ${selectedFont}`;
+                const fontSize = (currentFont === 'dohyeon' || currentFont === 'jua') ? '92px' : '86px';
+                ctx.font = `bold ${fontSize} ${selectedFont}`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
+                const offset = 55; 
                 
-                // Balanced offset (between 32 and 38)
-                const offset = 35; 
-                
-                let positions = [];
-                if (layoutOrder === 'traditional') {
-                    positions = [
-                        { x: centerX + offset, y: centerY - offset, char: chars[0] },
+                let positions = (currentOrder === 'traditional') 
+                    ? [ { x: centerX + offset, y: centerY - offset, char: chars[0] },
                         { x: centerX + offset, y: centerY + offset, char: chars[1] },
                         { x: centerX - offset, y: centerY - offset, char: chars[2] },
-                        { x: centerX - offset, y: centerY + offset, char: chars[3] },
-                    ];
-                } else {
-                    positions = [
-                        { x: centerX - offset, y: centerY - offset, char: chars[0] },
+                        { x: centerX - offset, y: centerY + offset, char: chars[3] } ]
+                    : [ { x: centerX - offset, y: centerY - offset, char: chars[0] },
                         { x: centerX + offset, y: centerY - offset, char: chars[1] },
                         { x: centerX - offset, y: centerY + offset, char: chars[2] },
-                        { x: centerX + offset, y: centerY + offset, char: chars[3] },
-                    ];
-                }
+                        { x: centerX + offset, y: centerY + offset, char: chars[3] } ];
 
                 positions.forEach(pos => {
-                    if (pos.char && pos.char.trim() !== '') {
-                        ctx.fillText(pos.char, pos.x, pos.y);
-                    }
+                    if (pos.char && pos.char.trim() !== '') ctx.fillText(pos.char, pos.x, pos.y);
                 });
             } else {
-                // Ellipse Layout
-                const radiusX = 60;
-                const radiusY = 95;
+                const radiusX = 85;
+                const radiusY = 140;
                 ctx.beginPath();
                 ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
                 ctx.stroke();
 
                 const chars = name.split('');
-                const fontSize = 52;
-                ctx.font = `bold ${fontSize}px ${selectedFont}`;
+                const fontSize = (currentFont === 'dohyeon' || currentFont === 'jua') ? '86px' : '80px';
+                ctx.font = `bold ${fontSize} ${selectedFont}`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-
-                const totalChars = chars.length;
-                const spacing = 52; 
-                const startY = centerY - ((totalChars - 1) * spacing) / 2;
-
-                chars.forEach((char, index) => {
-                    ctx.fillText(char, centerX, startY + (index * spacing));
-                });
+                const spacing = 85; 
+                const startY = centerY - ((chars.length - 1) * spacing) / 2;
+                chars.forEach((char, index) => ctx.fillText(char, centerX, startY + (index * spacing)));
             }
         }
 
-        // Event Listeners
-        nameInput.addEventListener('input', (e) => {
-            if (e.target.value.length > 3) e.target.value = e.target.value.slice(0, 3);
-            drawStamp();
-        });
+        function downloadImg() {
+            const link = document.createElement('a');
+            link.download = `stamp_${nameInput.value || 'custom'}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
 
-        clearBtn.addEventListener('click', () => {
-            nameInput.value = '';
-            drawStamp();
-        });
-
-        // Font selection logic
-        document.querySelectorAll('.font-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                fontStyle = btn.dataset.font;
-                document.querySelectorAll('.font-btn').forEach(b => {
-                    b.classList.remove('bg-white', 'shadow-sm', 'text-red-600');
-                    b.classList.add('text-slate-500');
-                });
-                btn.classList.add('bg-white', 'shadow-sm', 'text-red-600');
-                btn.classList.remove('text-slate-500');
-                drawStamp();
-            });
-        });
-
-        // In mode toggle logic
+        nameInput.addEventListener('input', () => drawStamp());
         inToggle.addEventListener('click', () => {
             includeIn = !includeIn;
-            
-            const label = document.getElementById('toggleLabel');
             const bg = document.getElementById('toggleBg');
             const circle = document.getElementById('toggleCircle');
-            
             if (includeIn) {
-                inToggle.classList.replace('border-slate-100', 'border-red-500');
-                inToggle.classList.replace('bg-slate-50', 'bg-red-50');
-                label.classList.replace('text-slate-700', 'text-red-700');
-                bg.classList.replace('bg-slate-300', 'bg-red-500');
-                circle.classList.add('translate-x-5');
-                layoutSection.classList.remove('hidden');
+                bg.style.backgroundColor = currentThemeColor;
+                circle.classList.add('translate-x-6');
+                directionSection.classList.add('show');
             } else {
-                inToggle.classList.replace('border-red-500', 'border-slate-100');
-                inToggle.classList.replace('bg-red-50', 'bg-slate-50');
-                label.classList.replace('text-red-700', 'text-slate-700');
-                bg.classList.replace('bg-red-500', 'bg-slate-300');
-                circle.classList.remove('translate-x-5');
-                layoutSection.classList.add('hidden');
+                bg.style.backgroundColor = '';
+                circle.classList.remove('translate-x-6');
+                directionSection.classList.remove('show');
             }
             drawStamp();
         });
 
-        // Order selection logic
-        document.getElementById('orderTraditional').addEventListener('click', function() {
-            layoutOrder = 'traditional';
-            this.classList.add('bg-white', 'shadow-sm', 'text-red-600');
-            this.classList.remove('text-slate-500');
-            document.getElementById('orderModern').classList.remove('bg-white', 'shadow-sm', 'text-red-600');
-            document.getElementById('orderModern').classList.add('text-slate-500');
-            drawStamp();
-        });
-
-        document.getElementById('orderModern').addEventListener('click', function() {
-            layoutOrder = 'modern';
-            this.classList.add('bg-white', 'shadow-sm', 'text-red-600');
-            this.classList.remove('text-slate-500');
-            document.getElementById('orderTraditional').classList.remove('bg-white', 'shadow-sm', 'text-red-600');
-            document.getElementById('orderTraditional').classList.add('text-slate-500');
-            drawStamp();
-        });
-
-        downloadBtn.addEventListener('click', () => {
-            const link = document.createElement('a');
-            link.download = `stamp_${nameInput.value || 'stamp'}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-        });
-
-        // Initial draw after fonts might be ready
-        window.onload = drawStamp;
-        // Also draw immediately
-        drawStamp();
+        window.onload = () => {
+            selectStyle(0, '#cf2e2e', '인감 레드 테마');
+            setTimeout(drawStamp, 500);
+        };
     </script>
 </body>
 </html>
